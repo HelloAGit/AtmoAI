@@ -28,12 +28,31 @@ jobs:
         run: docker build -t atmoai-backend .
       - name: Smoke test Cloud Run port
         run: |
-          docker run -d --name atmoai-backend -e PORT=8081 -p 127.0.0.1:8081:8081 atmoai-backend
+          docker run -d --name atmoai-backend -e PORT=8080 -p 127.0.0.1:8080:8080 atmoai-backend
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8081/health; then
+            if curl --fail --silent http://127.0.0.1:8080/health; then
               exit 0
             fi
             sleep 1
           done
           docker logs atmoai-backend
           exit 1
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+        env:
+          VITE_API_URL: https://api.example.test
+      - run: npm run build

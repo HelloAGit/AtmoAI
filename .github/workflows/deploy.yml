@@ -1,0 +1,81 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      SERVICE: ${{ vars.GCP_SERVICE_NAME }}
+      REPOSITORY: ${{ vars.GCP_ARTIFACT_REPOSITORY }}
+      CORS_ORIGINS: ${{ vars.CORS_ORIGINS }}
+      APPROVAL_CONFIGURED: ${{ vars.PRODUCTION_APPROVAL_CONFIGURED }}
+      WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate deployment configuration
+        run: |
+          set -eu
+          test "$APPROVAL_CONFIGURED" = true || { echo "Configure production environment required reviewers first."; exit 1; }
+          : "${PROJECT_ID:?}" "${REGION:?}" "${SERVICE:?}" "${REPOSITORY:?}" "${CORS_ORIGINS:?}" "${WIF_PROVIDER:?}" "${DEPLOY_SERVICE_ACCOUNT:?}"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Validate frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm test
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Build container in Cloud Build
+        run: |
+          set -eu
+          image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${SERVICE}:${GITHUB_SHA}"
+          gcloud builds submit --project "$PROJECT_ID" --tag "$image" .
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - name: Deploy backend and obtain URL
+        id: backend
+        run: |
+          set -eu
+          image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${SERVICE}:${GITHUB_SHA}"
+          gcloud run deploy "$SERVICE" --project "$PROJECT_ID" --region "$REGION" \
+            --image "$image" --update-env-vars "^@^CORS_ORIGINS=${CORS_ORIGINS}" --quiet
+          url="$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format='value(status.url)')"
+          test -n "$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Build frontend with backend URL
+        working-directory: web
+        env:
+          VITE_API_URL: ${{ steps.backend.outputs.url }}
+        run: npm run build
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - name: Deploy Firebase Hosting
+        run: npx --yes firebase-tools@15.37.0 deploy --only hosting --project "$PROJECT_ID" --non-interactive
