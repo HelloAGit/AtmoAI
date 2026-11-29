@@ -20,3 +20,20 @@ jobs:
           pip install . pytest pytest-asyncio
       - name: Run unit tests
         run: pytest
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t atmoai-backend .
+      - name: Smoke test Cloud Run port
+        run: |
+          docker run -d --name atmoai-backend -e PORT=8081 -p 127.0.0.1:8081:8081 atmoai-backend
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8081/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs atmoai-backend
+          exit 1
