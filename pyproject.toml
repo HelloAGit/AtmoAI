@@ -2,7 +2,7 @@
 name = "atmos-vision"
 version = "0.1.0"
 description = "Atmospheric analysis from outdoor imagery using CV, EXIF solar math, and meteorological fusion."
-requires-python = ">=3.10"
+requires-python = ">=3.10,<4.0"
 dependencies = [
     "fastapi>=0.111.0",
     "uvicorn[standard]>=0.30.0",
