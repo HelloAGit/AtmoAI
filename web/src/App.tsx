@@ -5,7 +5,7 @@ import { auth, db } from "./firebase";
 import Account from "./Account";
 import { deleteSummary, saveSummary, type SavedSummary } from "./observations";
 import { analyzeImage } from "./analysis";
-import { cloudCover } from "./observations";
+import { describePhoto } from "./observations";
 
 const apiUrl = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:8080" : "https://atmosai-801145508086.europe-west1.run.app")).replace(/\/+$/, "");
 
@@ -80,10 +80,9 @@ export default function App() {
         <button type="submit" disabled={loading || !user || authLoading}>{loading ? "Analyzing…" : "Analyze image"}</button>
       </form></section>
       {error && <p role="alert">{error}</p>}
-      {report !== null && <section className="card"><h2>Photo summary</h2>
-        <p><strong>Approximate cloud cover: {cloudCover(report) === null ? "Unavailable" : `${cloudCover(report)}% of detected sky`}</strong></p>
-        <p>{cloudCover(report) === null ? "Not enough recognizable sky. Try a daylight photo with more sky." : "A rough color-based estimate for the visible sky in this photo."}</p>
-        <p className="muted">Experimental and uncalibrated. Bright objects, haze and lighting can affect this estimate. This is not a weather measurement or forecast.</p>
+      {report !== null && <section className="card" aria-live="polite"><h2>Your photo result</h2>
+        <p>{describePhoto(report)}</p>
+        <p className="muted">This is a rough estimate from a photo. Lighting and bright objects can affect the result. It is not a weather measurement or forecast.</p>
         {user && !user.isAnonymous ? <><label>Observation title<input maxLength={120} value={title} onChange={e => setTitle(e.target.value)} placeholder="Morning sky"/></label><p>Only your title, cloud-cover estimate and save time are saved. The photo and embedded metadata are excluded.</p><button disabled={saving} onClick={persist}>{saving ? "Saving…" : "Save summary"}</button></> : <p>Guest reports are not saved. Create an account after ending your guest session to keep a history.</p>}
       </section>}
       {notice && <p role="status">{notice}</p>}

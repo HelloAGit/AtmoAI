@@ -28,8 +28,9 @@ it("uploads an image and displays only a minimal visual summary", async () => {
   const image = new File(["image"], "sky.jpg", { type: "image/jpeg" });
   fireEvent.change(screen.getByLabelText("Image"), { target: { files: [image] } });
   fireEvent.submit(screen.getByRole("button", { name: "Analyze image" }).closest("form")!);
-  await screen.findByText(/75% of detected sky/);
+  await screen.findByText(/Clouds appear to cover roughly 75% of the visible sky/);
   expect(screen.queryByText(/5-15 km|Moderate|VISION_ONLY/)).toBeNull();
+  expect(document.querySelector("pre, code")).toBeNull();
   expect(fetchMock).toHaveBeenCalledOnce();
   const [url, options] = fetchMock.mock.calls[0];
   const baseUrl = (import.meta.env.VITE_API_URL || "http://localhost:8080").replace(/\/+$/, "");
@@ -52,7 +53,7 @@ it("shows API failures instead of a report", async () => {
   });
   fireEvent.submit(screen.getByRole("button", { name: "Analyze image" }).closest("form")!);
   await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("HTTP 500"));
-  expect(screen.queryByText("Photo summary")).toBeNull();
+  expect(screen.queryByText("Your photo result")).toBeNull();
 });
 
 it("lets guests analyze without showing private saved history",async () => {
@@ -62,6 +63,6 @@ it("lets guests analyze without showing private saved history",async () => {
   expect(screen.queryByText("Your saved observations")).toBeNull();
   fireEvent.change(screen.getByLabelText("Image"),{target:{files:[new File(["image"],"sky.jpg",{type:"image/jpeg"})]}});
   fireEvent.submit(screen.getByRole("button",{name:"Analyze image"}).closest("form")!);
-  await screen.findByText(/Approximate cloud cover: Unavailable/);
+  await screen.findByText(/There is not enough recognizable sky/);
   expect(screen.queryByRole("button",{name:"Save summary"})).toBeNull();
 });

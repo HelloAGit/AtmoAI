@@ -11,6 +11,13 @@ export function cloudCover(report: unknown): number | null {
   const value = finiteInRange(raw,0,100);
   return value === null ? null : Math.round(value / 5) * 5;
 }
+export function describePhoto(report: unknown): string {
+  const cover = cloudCover(report);
+  if (cover === null) return "There is not enough recognizable sky in this photo to estimate cloud cover. Try a daylight photo showing more sky.";
+  if (cover === 0) return "Very little cloud was detected in the visible sky in this photo.";
+  if (cover === 100) return "Clouds appear to cover almost all of the visible sky in this photo.";
+  return `Clouds appear to cover roughly ${cover}% of the visible sky in this photo.`;
+}
 export function summarize(uid: string, title: string, report: unknown): Summary {
   // Keep the existing Firestore schema; unsupported measurements stay empty.
   return {ownerUid:uid,title:title.trim().slice(0,120) || "Untitled observation",cloudCoverPct:cloudCover(report),temperatureC:null,scattering:"Not assessed"};
