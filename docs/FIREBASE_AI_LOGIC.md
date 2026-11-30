@@ -105,6 +105,20 @@ service verification requires a valid App Check token, a Firebase identity and
 available model quota. Temporary debug credentials belong only in private tests
 and must be deleted after use.
 
+## Live verification (2026-11-30)
+
+A real Firebase AI Logic SDK image request succeeded with
+`gemini-3.5-flash-lite`. A separate end-to-end check on the deployed Hosting site
+signed in as a guest, uploaded a synthetic sky photograph and displayed this
+Gemini response in ordinary text: "The sky is blue with a few scattered white
+clouds above green hills." The report labeled its AI origin and separately showed
+the approximate cloud-cover estimate. Production App Check and replay protection
+remained enabled, with no debug token in the browser build. The temporary SDK
+test user and debug credential were deleted after that direct test.
+
+This verifies the integration and report display; it does not establish the
+scientific accuracy of either the model description or the cloud-cover heuristic.
+
 References:
 - https://firebase.google.com/docs/ai-logic/get-started
 - https://firebase.google.com/docs/ai-logic/models
