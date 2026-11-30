@@ -10,7 +10,8 @@ Native Java application registered in the existing Firebase project `atmo-ai`:
 
 Open this directory in a compatible Android Studio version. Install Android SDK
 36 and use JDK 17+ (JDK 21 is also suitable). Sync Gradle and run the `app` module
-on an Android 6.0/API 23+ emulator or device. Alternatively:
+on an Android 7.0/API 24+ emulator or device. Firebase Auth 25 requires API 24.
+Alternatively:
 
 ```sh
 ./gradlew :app:assembleDebug :app:lintDebug
