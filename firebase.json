@@ -1,7 +1,6 @@
 {
-  "hosting": {
-    "public": "web/dist",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "rewrites": [{ "source": "**", "destination": "/index.html" }]
-  }
+  "hosting":{"public":"web/dist","ignore":["firebase.json","**/.*","**/node_modules/**"],"rewrites":[{"source":"**","destination":"/index.html"}]},
+  "auth":{"providers":{"emailPassword":true}},
+  "firestore":{"rules":"firestore.rules","indexes":"firestore.indexes.json","database":"(default)","location":"europe-west1"},
+  "emulators":{"auth":{"port":9099},"firestore":{"port":8085},"ui":{"enabled":false},"singleProjectMode":true}
 }

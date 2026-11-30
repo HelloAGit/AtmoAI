@@ -1,0 +1,29 @@
+rules_version = '2';
+// Data: /users/{uid}/observations/{id}: ownerUid, title, createdAt,
+// cloudCoverPct (nullable), temperatureC (nullable), scattering.
+// Only explicitly saved summaries; no photos, email addresses or GPS.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() { return request.auth != null; }
+    function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
+    function validSummary(data, uid) {
+      return data.keys().hasAll(['ownerUid', 'title', 'createdAt', 'cloudCoverPct', 'temperatureC', 'scattering'])
+        && data.keys().hasOnly(['ownerUid', 'title', 'createdAt', 'cloudCoverPct', 'temperatureC', 'scattering'])
+        && data.ownerUid is string && data.ownerUid.size() <= 128 && data.ownerUid == uid
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+        && data.createdAt is timestamp
+        && (data.cloudCoverPct == null || (data.cloudCoverPct is number && data.cloudCoverPct >= 0 && data.cloudCoverPct <= 100))
+        && (data.temperatureC == null || (data.temperatureC is number && data.temperatureC >= -100 && data.temperatureC <= 70))
+        && data.scattering is string && data.scattering.size() <= 240;
+    }
+    match /users/{uid}/observations/{id} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && validSummary(request.resource.data, uid)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid) && validSummary(request.resource.data, uid)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
