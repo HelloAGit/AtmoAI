@@ -14,12 +14,12 @@ Cloud Run runs the root Dockerfile instead.
 The frontend integrates email/password Firebase Authentication and owner-only
 Firestore observation summaries; see [Firebase setup](FIREBASE_SETUP.md).
 App Check enforcement and Firebase AI Logic are not implemented. There is no
-mock AI Logic or hybrid inference. The Python API has no authentication, authorization, upload
-limits, or rate limiting. CORS is not an access control mechanism. **Do not
-expose the API publicly for production until appropriate protections are in
-place.** The workflow does not change Cloud Run's IAM policy. A browser cannot
-call an IAM-private Cloud Run service directly without an appropriate
-authenticated gateway or other deliberate access design.
+mock AI Logic or hybrid inference. The Python API now verifies Firebase ID tokens
+before reading photos, bounds uploads/dimensions, and applies per-process rate
+limits. See [authenticated API deployment](AUTHENTICATED_API.md) for the staged
+deployment script for existing service `atmosai`. CORS is not access control.
+Firebase tokens do not automatically pass Cloud Run IAM or IAP; the staged script
+changes transport access only after verifying the new application's guard.
 
 ## Local setup and validation
 
@@ -76,6 +76,11 @@ curl --fail http://127.0.0.1:8080/health
 ```
 
 ## Cloud Run
+
+For the current `atmo-ai` / `atmosai` connection, prefer the guarded procedure in
+[AUTHENTICATED_API.md](AUTHENTICATED_API.md). The generic commands/workflow below
+remain preparation examples and do not by themselves configure Firebase token
+verification permissions or browser access. Do not use them to expose an old image.
 
 Choose an existing Google Cloud/Firebase project, region, Artifact Registry
 repository and service name; enable the required Cloud Build, Artifact Registry

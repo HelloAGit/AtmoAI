@@ -1,11 +1,12 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { collection, limit, onSnapshot, orderBy, query } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import Account from "./Account";
 import { deleteSummary, saveSummary, type SavedSummary } from "./observations";
+import { analyzeImage } from "./analysis";
 
-const apiUrl = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:8080" : "")).replace(/\/+$/, "");
+const apiUrl = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:8080" : "https://atmosai-801145508086.europe-west1.run.app")).replace(/\/+$/, "");
 
 export default function App() {
   const [file, setFile] = useState<File | null>(null);
@@ -23,7 +24,11 @@ export default function App() {
   const [title, setTitle] = useState("");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
-  useEffect(() => onAuthStateChanged(auth, value => { setUser(value); setReport(null); setError(""); setNotice(""); setAuthLoading(false); }), []);
+  const upload = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, value => { upload.current?.abort();setLoading(false);setUser(value); setReport(null); setError(""); setNotice(""); setAuthLoading(false); });
+    return () => {unsubscribe();upload.current?.abort();};
+  }, []);
   useEffect(() => {
     setHistory([]); setHistoryError(""); setHistoryLoading(false);
     if (!user) return;
@@ -49,20 +54,19 @@ export default function App() {
       return;
     }
 
-    const form = new FormData();
-    form.append("file", file);
-    if (latitude) form.append("override_lat", latitude);
-    if (longitude) form.append("override_lon", longitude);
-    if (timestamp.trim()) form.append("override_timestamp_iso", timestamp.trim());
+    upload.current?.abort();
+    const controller = new AbortController();upload.current = controller;
+    const timeout = setTimeout(() => controller.abort(new DOMException("Analysis timed out. Please try again.","TimeoutError")),90_000);
     setLoading(true);
     try {
-      const response = await fetch(`${apiUrl}/analyze`, { method: "POST", body: form });
-      if (!response.ok) throw new Error(`Analysis failed (HTTP ${response.status}).`);
-      setReport(await response.json());
+      const result = await analyzeImage(apiUrl,file,latitude,longitude,timestamp,controller.signal);
+      if (!controller.signal.aborted) setReport(result);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Analysis failed.");
+      if (!controller.signal.aborted || controller.signal.reason?.name === "TimeoutError")
+        setError(reason instanceof Error ? reason.message : "Analysis failed.");
     } finally {
-      setLoading(false);
+      clearTimeout(timeout);
+      if (upload.current === controller) {upload.current=null;setLoading(false);}
     }
   }
 
@@ -73,17 +77,18 @@ export default function App() {
       {authLoading ? <p role="status">Checking your sign-in…</p> : <Account user={user} onSignedOut={() => {setHistory([]);setReport(null);setNotice("");}}/>}
       <section className="card"><h2>Analyze a sky photograph</h2><p>The photograph and embedded metadata are sent to the Python backend when you submit. Firebase stores a summary only when you choose Save.</p>
       <form onSubmit={submit}>
-        <label>Image <input type="file" accept="image/*" required onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>
+        <label>Image <input type="file" accept="image/jpeg,image/png" required onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>
         <fieldset>
           <legend>Optional metadata overrides</legend>
           <label>Latitude <input type="number" step="any" min="-90" max="90" value={latitude} onChange={(event) => setLatitude(event.target.value)} /></label>
           <label>Longitude <input type="number" step="any" min="-180" max="180" value={longitude} onChange={(event) => setLongitude(event.target.value)} /></label>
           <label>UTC timestamp (ISO 8601) <input type="text" placeholder="2026-07-15T14:00:00Z" value={timestamp} onChange={(event) => setTimestamp(event.target.value)} /></label>
         </fieldset>
-        <button type="submit" disabled={loading}>{loading ? "Analyzing…" : "Analyze image"}</button>
+        {!user && <p>Sign in above to analyze a photograph.</p>}
+        <button type="submit" disabled={loading || !user || authLoading}>{loading ? "Analyzing…" : "Analyze image"}</button>
       </form></section>
       {error && <p role="alert">{error}</p>}
-      {report !== null && <section className="card"><h2>Atmospheric report</h2><pre>{JSON.stringify(report, null, 2)}</pre>
+      {report !== null && <section className="card"><h2>Atmospheric report</h2><p>Image-based estimates are uncalibrated. Do not use photo-derived turbulence or visibility labels for safety decisions.</p><pre>{JSON.stringify(report, null, 2)}</pre>
       {user ? <><label>Observation title<input maxLength={120} value={title} onChange={e => setTitle(e.target.value)} placeholder="Morning sky"/></label><p>Saving uploads cloud cover, temperature, scattering, title and save time. The original photo, GPS and capture timestamp are excluded.</p><button disabled={saving} onClick={persist}>{saving ? "Saving…" : "Save summary to Firestore"}</button></> : <p>Sign in to save a summary.</p>}</section>}
       {notice && <p role="status">{notice}</p>}
       {user && <section className="card"><h2>Your saved observations</h2>{historyLoading && <p role="status">Loading history…</p>}{historyError && <p role="alert">{historyError}</p>}{!historyLoading && !history.length && !historyError && <p>No saved observations yet.</p>}

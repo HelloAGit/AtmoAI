@@ -1,5 +1,10 @@
 # Live Firebase Hosting
 
+The authenticated API branch prepares a new build targeting `atmosai` instead of
+the older `atmoai-git` service. Release it with the staged procedure in
+[AUTHENTICATED_API.md](AUTHENTICATED_API.md). The historical release details below
+describe the previous deployed version, not proof of a new backend deployment.
+
 The web frontend is deployed at https://atmo-ai.web.app in existing project
 `atmo-ai` (Hosting site `atmo-ai`). This is classic Firebase Hosting, not App Hosting.
 

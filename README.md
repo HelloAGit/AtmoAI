@@ -14,3 +14,7 @@ for account flows, data schema, rules, emulator tests and remaining API access w
 Live web app: https://atmo-ai.web.app. See [Hosting](docs/HOSTING.md) for release
 commands and the current backend IAP limitation. The [Android starter](android/README.md)
 uses native Firebase email/password accounts and private observation notes.
+
+The [authenticated API connection](docs/AUTHENTICATED_API.md) verifies Firebase
+tokens before photo processing and includes a guarded Cloud Shell deployment
+script for the existing `atmosai` backend and Hosting frontend.

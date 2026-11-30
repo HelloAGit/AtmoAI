@@ -17,7 +17,8 @@ dependencies = [
     "opencv-python-headless>=4.9.0",
     "numpy>=1.26.0",
     "httpx>=0.27.0",
-    "python-multipart>=0.0.9"
+    "python-multipart>=0.0.9",
+    "firebase-admin>=7.0.0"
 ]
 
 [project.optional-dependencies]
@@ -29,3 +30,4 @@ include = ["api*", "core*", "models*", "frontend*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"

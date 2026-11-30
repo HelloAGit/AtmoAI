@@ -80,10 +80,11 @@ URL or port. No production Vercel hostname was provided during setup.
 
 Cloud Run IAP authentication is separate from Firebase Auth. This branch does
 not disable IAP or change Cloud Run access. The current photo-upload client
-does not establish an IAP browser session or send Firebase credentials to a
-backend validator. Account/history functionality does not resolve that API
-access issue. The Python endpoint also still needs upload limits and rate
-limiting before public production access.
+now sends Firebase ID tokens, and the Python backend validates them before
+processing. It does not establish an IAP session. Deploy both sides using
+AUTHENTICATED_API.md; existing live deployments do not change until redeployed.
+The API enforces upload limits and per-process rate limits. A shared/global quota
+and App Check remain future hardening work.
 
 No Hosting or Cloud Run application deployment is performed by Auth/rules deploys.
 Builds use Rollup's official WASM package to work on Windows machines that block
