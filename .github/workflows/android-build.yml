@@ -1,7 +1,7 @@
 name: Android starter build
 on:
   push:
-    branches: [main, feat/firebase-android-hosting]
+    branches: [main]
     paths: ['android/**', '.github/workflows/android-build.yml']
   pull_request:
     paths: ['android/**', '.github/workflows/android-build.yml']
@@ -13,11 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: false
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and lint Android starter
         working-directory: android
