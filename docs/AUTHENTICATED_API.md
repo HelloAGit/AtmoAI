@@ -14,7 +14,7 @@ for missing/invalid identity, 503 if verification cannot run, 413 for oversize
 uploads, 422 for malformed images/metadata, and 429 for per-user rate limits.
 CORS wraps authentication so the Hosting client can read even error responses;
 unauthenticated OPTIONS preflights do not run analysis. Allowed origins are explicit.
-JPEG/PNG images are bounded to 8 MB, 32×32 minimum, 20 megapixels maximum. Multipart
+JPEG/PNG images are bounded to 8 MB, 32Ã—32 minimum, 20 megapixels maximum. Multipart
 bodies are bounded including chunked requests. Rate limiting is 10 requests per
 user per process per minute; it is not a global quota across Cloud Run instances.
 The deployment limits concurrency/instances; add a shared rate-limit store before
@@ -46,6 +46,13 @@ tokens can reach the application, verifies anonymous rejection and CORS, and
 deploys Hosting. On validation/deploy failure after exposure, it restores Cloud
 Run IAM protection. It does not create another Firebase project or Cloud Run
 service. Cloud Build/Run usage and Artifact Registry storage can incur charges.
+
+After changing network access, the script retries anonymous authentication and
+CORS probes up to 24 times with five-second pauses for transient failures. A
+failed validation prints its stage and HTTP status; Hosting is not deployed and
+Cloud Run IAM protection is restored. A successful run ends with
+`Deployed frontend: https://atmo-ai.web.app`. Build success alone does not mean
+the browser frontend has been deployed.
 
 This switches authentication from IAM/IAP at the network edge to Firebase inside
 the app, only after the staged middleware check passes. Do not disable IAM on the
