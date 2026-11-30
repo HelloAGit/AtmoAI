@@ -1,19 +1,21 @@
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Security
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi.middleware.cors import CORSMiddleware
-import os
 import asyncio
 import io
 import logging
 import math
+import os
 import warnings
 from datetime import datetime, timezone
-from PIL import Image, UnidentifiedImageError
-from typing import Optional
+from typing import Annotated
 from urllib.parse import urlsplit
-from api.schemas import AtmosphericReport
+
+from fastapi import FastAPI, File, Form, HTTPException, Security, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from PIL import Image, UnidentifiedImageError
+
+from api.schemas import ImageReport
+from api.security import MAX_IMAGE_BYTES, AnalysisGuardMiddleware
 from core.pipeline import run_atmospheric_analysis
-from api.security import AnalysisGuardMiddleware, MAX_IMAGE_BYTES
 
 
 def parse_cors_origins(value: str) -> list[str]:
@@ -34,7 +36,7 @@ def parse_cors_origins(value: str) -> list[str]:
         ):
             raise ValueError(f"Invalid CORS origin: {origin!r}")
         try:
-            parts.port
+            _ = parts.port
         except ValueError as exc:
             raise ValueError(f"Invalid CORS origin: {origin!r}") from exc
         origins.append(origin)
@@ -43,8 +45,8 @@ def parse_cors_origins(value: str) -> list[str]:
 
 app = FastAPI(
     title="AtmoAI API",
-    description="Extracts atmospheric physics, cloud instability, radiation, and wind dynamics from outdoor images.",
-    version="0.2.0",
+    description="Returns an experimental, coarse cloud-cover estimate from a sky photograph.",
+    version="0.3.0",
 )
 app.add_middleware(AnalysisGuardMiddleware)
 # Add CORS last so preflights and authentication errors receive CORS headers.
@@ -64,13 +66,13 @@ async def health_check():
     return {"status": "ok"}
 
 
-@app.post("/analyze", response_model=AtmosphericReport)
+@app.post("/analyze", response_model=ImageReport)
 async def analyze_image(
-    credentials: Optional[HTTPAuthorizationCredentials] = Security(bearer),
-    file: UploadFile = File(...),
-    override_lat: Optional[float] = Form(None),
-    override_lon: Optional[float] = Form(None),
-    override_timestamp_iso: Optional[str] = Form(None),
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer)],
+    file: Annotated[UploadFile, File()],
+    override_lat: float | None = Form(None),
+    override_lon: float | None = Form(None),
+    override_timestamp_iso: str | None = Form(None),
 ):
     if file.content_type not in {"image/jpeg", "image/png"}:
         raise HTTPException(415, "Choose a JPEG or PNG image.")

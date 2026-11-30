@@ -3,40 +3,39 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
 
-const mock = vi.hoisted(() => ({user: {uid:"alice",email:"person@example.test",getIdToken:vi.fn().mockResolvedValue("firebase-id-token")}, signedIn:true}));
+const mock = vi.hoisted(() => ({user: {uid:"alice",email:"person@example.test",get isAnonymous(){return mock.isAnonymous;},getIdToken:vi.fn().mockResolvedValue("firebase-id-token")}, signedIn:true,isAnonymous:false}));
 vi.mock("./firebase", () => ({ auth: {get currentUser() {return mock.signedIn ? mock.user : null;}}, db: {}, authReady: Promise.resolve() }));
 vi.mock("firebase/auth", () => ({
   onAuthStateChanged: (_auth: unknown, callback: (user: unknown) => void) => { callback(mock.signedIn ? mock.user : null); return () => {}; },
   createUserWithEmailAndPassword: vi.fn(), signInWithEmailAndPassword: vi.fn(),
-  sendPasswordResetEmail: vi.fn(), signOut: vi.fn(),
+  sendPasswordResetEmail: vi.fn(), signOut: vi.fn(), signInAnonymously:vi.fn(),
 }));
 vi.mock("firebase/firestore",()=>({collection:vi.fn(),limit:vi.fn(),orderBy:vi.fn(),query:vi.fn(),onSnapshot:(_query:unknown,callback:(snapshot:{docs:never[]})=>void)=>{callback({docs:[]});return ()=>{};}}));
-beforeEach(()=>{mock.signedIn=true;mock.user.getIdToken.mockReset().mockResolvedValue("firebase-id-token");});
+beforeEach(()=>{mock.signedIn=true;mock.isAnonymous=false;mock.user.getIdToken.mockReset().mockResolvedValue("firebase-id-token");});
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-it("uploads an image and optional metadata, then displays the report", async () => {
+it("uploads an image and displays only a minimal visual summary", async () => {
   const fetchMock = vi.fn().mockResolvedValue({
     ok: true,
-    json: async () => ({ mode: "VISION_ONLY" }),
+    json: async () => ({mode:"VISION_ONLY",cloud_cover_pct:73,thermodynamics:{visibility_estimate:"5-15 km"},dynamics:{turbulence_risk:"Moderate"}}),
   });
   vi.stubGlobal("fetch", fetchMock);
   render(<App />);
   const image = new File(["image"], "sky.jpg", { type: "image/jpeg" });
   fireEvent.change(screen.getByLabelText("Image"), { target: { files: [image] } });
-  fireEvent.change(screen.getByLabelText("Latitude"), { target: { value: "12.5" } });
-  fireEvent.change(screen.getByLabelText("Longitude"), { target: { value: "20.5" } });
   fireEvent.submit(screen.getByRole("button", { name: "Analyze image" }).closest("form")!);
-  await screen.findByText(/VISION_ONLY/);
+  await screen.findByText(/75% of detected sky/);
+  expect(screen.queryByText(/5-15 km|Moderate|VISION_ONLY/)).toBeNull();
   expect(fetchMock).toHaveBeenCalledOnce();
   const [url, options] = fetchMock.mock.calls[0];
   const baseUrl = (import.meta.env.VITE_API_URL || "http://localhost:8080").replace(/\/+$/, "");
   expect(url).toBe(`${baseUrl}/analyze`);
   expect(options.body.get("file")).toBe(image);
-  expect(options.body.get("override_lat")).toBe("12.5");
+  expect(options.body.has("override_lat")).toBe(false);
   expect(options.headers.Authorization).toBe("Bearer firebase-id-token");
 });
 
@@ -53,5 +52,16 @@ it("shows API failures instead of a report", async () => {
   });
   fireEvent.submit(screen.getByRole("button", { name: "Analyze image" }).closest("form")!);
   await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("HTTP 500"));
-  expect(screen.queryByText("Atmospheric report")).toBeNull();
+  expect(screen.queryByText("Photo summary")).toBeNull();
+});
+
+it("lets guests analyze without showing private saved history",async () => {
+  mock.isAnonymous=true;
+  vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:true,json:async()=>({cloud_cover_pct:null})}));
+  render(<App/>);
+  expect(screen.queryByText("Your saved observations")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Image"),{target:{files:[new File(["image"],"sky.jpg",{type:"image/jpeg"})]}});
+  fireEvent.submit(screen.getByRole("button",{name:"Analyze image"}).closest("form")!);
+  await screen.findByText(/Approximate cloud cover: Unavailable/);
+  expect(screen.queryByRole("button",{name:"Save summary"})).toBeNull();
 });

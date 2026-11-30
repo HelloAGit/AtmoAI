@@ -5,20 +5,21 @@ import uuid
 
 import httpx
 import pytest
-from PIL import Image
 from fastapi.testclient import TestClient
+from PIL import Image
 
 pytestmark = pytest.mark.skipif(not os.getenv("FIREBASE_AUTH_EMULATOR_HOST"), reason="Requires local Auth emulator")
 
 
-def test_real_firebase_id_token_authenticates_image_analysis(monkeypatch):
+@pytest.mark.parametrize("anonymous", [False, True])
+def test_real_firebase_id_token_authenticates_image_analysis(monkeypatch, anonymous):
     host = os.environ["FIREBASE_AUTH_EMULATOR_HOST"]
     assert host in {"127.0.0.1:9099", "localhost:9099"}, "Never target production"
     monkeypatch.setenv("ATMOAI_AUTH_EMULATOR", "true")
     monkeypatch.delenv("K_SERVICE", raising=False)
     from api.main import app
     credentials = httpx.post(f"http://{host}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-key",
-        json={"email": f"api-{uuid.uuid4().hex}@example.test", "password": "emulator-test-password", "returnSecureToken": True}, timeout=10)
+        json=({"returnSecureToken": True} if anonymous else {"email": f"api-{uuid.uuid4().hex}@example.test", "password": "emulator-test-password", "returnSecureToken": True}), timeout=10)
     credentials.raise_for_status()
     token = credentials.json()["idToken"]
     image = io.BytesIO()

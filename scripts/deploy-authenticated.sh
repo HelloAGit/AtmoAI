@@ -9,6 +9,8 @@ for tool in gcloud curl python3 npm npx git; do command -v "$tool" >/dev/null; d
 test "$(gcloud projects describe "$project" --format='value(projectNumber)')" = 801145508086
 # Check both CLI sessions before changing any infrastructure.
 npx -y firebase-tools@latest apps:list WEB --project "$project" --json >/dev/null
+# Enable separate anonymous identities for the guest button; retain email sign-in.
+npx -y firebase-tools@latest deploy --only auth --project "$project" --non-interactive
 runtime_sa="$(gcloud run services describe "$service" --project "$project" --region "$region" --format='value(spec.template.spec.serviceAccountName)')"
 test -n "$runtime_sa"
 gcloud projects add-iam-policy-binding "$project" \

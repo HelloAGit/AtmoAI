@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, signInAnonymously, signOut, type User } from "firebase/auth";
 import Account from "./Account";
 vi.mock("./firebase", () => ({ auth: {}, authReady: Promise.resolve() }));
-vi.mock("firebase/auth", () => ({createUserWithEmailAndPassword:vi.fn(),sendPasswordResetEmail:vi.fn(),signInWithEmailAndPassword:vi.fn(),signOut:vi.fn()}));
+vi.mock("firebase/auth", () => ({createUserWithEmailAndPassword:vi.fn(),sendPasswordResetEmail:vi.fn(),signInWithEmailAndPassword:vi.fn(),signOut:vi.fn(),signInAnonymously:vi.fn()}));
 afterEach(() => { cleanup();vi.clearAllMocks(); });
 function credentials() {
   fireEvent.change(screen.getByLabelText("Email"),{target:{value:"person@example.test"}});
@@ -42,4 +42,16 @@ it("shows useful invalid credential errors",async () => {
   render(<Account user={null} onSignedOut={() => {}}/>);credentials();
   fireEvent.submit(screen.getByRole("form",{name:"Account"}));
   expect((await screen.findByRole("alert")).textContent).toContain("Check your email and password");
+});
+
+it("starts a separate anonymous guest session",async () => {
+  render(<Account user={null} onSignedOut={() => {}}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Continue as guest"}));
+  await waitFor(() => expect(signInAnonymously).toHaveBeenCalledWith({}));
+});
+it("explains guest-provider errors without falling back to shared credentials",async () => {
+  vi.mocked(signInAnonymously).mockRejectedValueOnce({code:"auth/operation-not-allowed"});
+  render(<Account user={null} onSignedOut={() => {}}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Continue as guest"}));
+  expect((await screen.findByRole("alert")).textContent).toContain("not enabled");
 });
