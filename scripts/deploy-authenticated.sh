@@ -12,7 +12,7 @@ npx -y firebase-tools@latest apps:list WEB --project "$project" --json >/dev/nul
 runtime_sa="$(gcloud run services describe "$service" --project "$project" --region "$region" --format='value(spec.template.spec.serviceAccountName)')"
 test -n "$runtime_sa"
 gcloud projects add-iam-policy-binding "$project" \
-  --member="serviceAccount:${runtime_sa}" --role=roles/firebaseauth.viewer --quiet >/dev/null
+  --member="serviceAccount:${runtime_sa}" --role=roles/firebaseauth.viewer --condition=None --quiet >/dev/null
 sha="$(git rev-parse HEAD)"
 image="${region}-docker.pkg.dev/${project}/cloud-run-source-deploy/${service}:firebase-auth-${sha}"
 gcloud builds submit --project "$project" --region "$region" --tag "$image" .
