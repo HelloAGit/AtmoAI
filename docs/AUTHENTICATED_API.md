@@ -14,11 +14,13 @@ for missing/invalid identity, 503 if verification cannot run, 413 for oversize
 uploads, 422 for malformed images/metadata, and 429 for per-user rate limits.
 CORS wraps authentication so the Hosting client can read even error responses;
 unauthenticated OPTIONS preflights do not run analysis. Allowed origins are explicit.
-JPEG/PNG images are bounded to 8 MB, 32Ã—32 minimum, 20 megapixels maximum. Multipart
+JPEG/PNG images are bounded to 8 MB, 32×32 minimum, 20 megapixels maximum. Multipart
 bodies are bounded including chunked requests. Rate limiting is 10 requests per
 user per process per minute; it is not a global quota across Cloud Run instances.
 The deployment limits concurrency/instances; add a shared rate-limit store before
-larger public use. App Check is not implemented by this change.
+larger public use. The browser AI Logic calls separately enforce App Check with
+limited-use tokens; the Python endpoint uses Firebase ID tokens and does not yet
+verify App Check. See [AI Logic](FIREBASE_AI_LOGIC.md).
 
 ## Deploy to the existing service
 

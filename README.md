@@ -1,8 +1,16 @@
 # AtmoAI
 
-AtmoAI analyzes outdoor images with a Python FastAPI backend. The React frontend
-in `web/` uploads images and displays the atmospheric report. The Streamlit
-interface remains available for legacy local development.
+AtmoAI turns a sky photograph into a short plain-language observation using
+Gemini through **Firebase AI Logic** (`firebase/ai`, Gemini Developer API).
+The browser sends a resized image without EXIF metadata to Gemini; a separate
+Python/OpenCV service estimates cloud cover. These are experimental visual
+observations, not weather measurements or forecasts.
+
+Firebase App Check with reCAPTCHA Enterprise and limited-use tokens protects AI
+requests. Registered and anonymous guest users can analyze photos; registered
+users can save selected cloud-cover summaries to private Firestore history.
+See [Firebase AI Logic integration](docs/FIREBASE_AI_LOGIC.md) for the code path,
+setup, privacy, configuration and validation details.
 
 See [deployment instructions](docs/DEPLOYMENT.md) for local setup, validation,
 Cloud Run, Firebase Hosting, security prerequisites, and rollback.
