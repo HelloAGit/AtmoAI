@@ -11,10 +11,10 @@ App Hosting backend settings, so its exact selection configuration is unknown.
 Do not add a dummy Node entry point or use App Hosting to build the Python API.
 Cloud Run runs the root Dockerfile instead.
 
-The new frontend is a minimal image-upload client, not a Firebase-integrated
-application. Authentication, App Check enforcement, Firestore, Firebase AI Logic,
-and security rules are not implemented in this repository. There is no mock AI
-Logic or hybrid inference. The API has no authentication, authorization, upload
+The frontend integrates email/password Firebase Authentication and owner-only
+Firestore observation summaries; see [Firebase setup](FIREBASE_SETUP.md).
+App Check enforcement and Firebase AI Logic are not implemented. There is no
+mock AI Logic or hybrid inference. The Python API has no authentication, authorization, upload
 limits, or rate limiting. CORS is not an access control mechanism. **Do not
 expose the API publicly for production until appropriate protections are in
 place.** The workflow does not change Cloud Run's IAM policy. A browser cannot
@@ -109,9 +109,9 @@ access; review the service policy and secure access design separately.
 ## Firebase Hosting
 
 In Firebase Console, select the intended project and configure Firebase
-Hosting and any custom domain. Configure Authentication, App Check, Firestore
-rules and AI Logic separately when those integrations are implemented; none
-are activated by this code. After the backend URL and access design are ready:
+Hosting and any custom domain. Authentication and Firestore rules are configured
+as described in FIREBASE_SETUP.md. Configure App Check and AI Logic separately
+when those integrations are implemented. After the backend URL and access design are ready:
 
 ```sh
 cd web

@@ -20,3 +20,10 @@ gha-creds-*.json
 *credentials*.json
 *.pem
 *.key
+
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+*.tsbuildinfo
+playwright-report/
+test-results/

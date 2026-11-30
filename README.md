@@ -6,3 +6,7 @@ interface remains available for legacy local development.
 
 See [deployment instructions](docs/DEPLOYMENT.md) for local setup, validation,
 Cloud Run, Firebase Hosting, security prerequisites, and rollback.
+
+Email/password Firebase Authentication and private Firestore summaries are
+configured for the existing `atmo-ai` project. See [Firebase setup](docs/FIREBASE_SETUP.md)
+for account flows, data schema, rules, emulator tests and remaining API access work.

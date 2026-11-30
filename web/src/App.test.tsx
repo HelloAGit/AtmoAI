@@ -3,6 +3,13 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import App from "./App";
 
+vi.mock("./firebase", () => ({ auth: {}, db: {}, authReady: Promise.resolve() }));
+vi.mock("firebase/auth", () => ({
+  onAuthStateChanged: (_auth: unknown, callback: (user: null) => void) => { callback(null); return () => {}; },
+  createUserWithEmailAndPassword: vi.fn(), signInWithEmailAndPassword: vi.fn(),
+  sendPasswordResetEmail: vi.fn(), signOut: vi.fn(),
+}));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

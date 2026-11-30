@@ -6,3 +6,13 @@ input, button { font: inherit; padding: 0.5rem; }
 button { cursor: pointer; width: fit-content; }
 pre { overflow: auto; padding: 1rem; background: white; border: 1px solid #d2dce4; }
 [role="alert"] { color: #a00000; }
+.card { background: white; padding: 1.5rem; border: 1px solid #d2dce4; border-radius: 12px; margin: 1.5rem 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+button { border: 1px solid #658398; border-radius: 6px; background: #fff; color: #172a3a; }
+button[aria-pressed="true"], .primary { background: #075e55; color: white; }
+button:disabled { opacity: .6; cursor: wait; }
+input { min-width: 0; max-width: 100%; border: 1px solid #658398; border-radius: 5px; }
+:focus-visible { outline: 3px solid #087fba; outline-offset: 3px; }
+.muted { color: #465d6b; }
+.history { padding-left: 1.25rem; }
+.history li { border-bottom: 1px solid #d2dce4; padding-bottom: 1rem; margin-bottom: 1rem; }
