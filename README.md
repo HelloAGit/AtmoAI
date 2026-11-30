@@ -10,3 +10,7 @@ Cloud Run, Firebase Hosting, security prerequisites, and rollback.
 Email/password Firebase Authentication and private Firestore summaries are
 configured for the existing `atmo-ai` project. See [Firebase setup](docs/FIREBASE_SETUP.md)
 for account flows, data schema, rules, emulator tests and remaining API access work.
+
+Live web app: https://atmo-ai.web.app. See [Hosting](docs/HOSTING.md) for release
+commands and the current backend IAP limitation. The [Android starter](android/README.md)
+uses native Firebase email/password accounts and private observation notes.

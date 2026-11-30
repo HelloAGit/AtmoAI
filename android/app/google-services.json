@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "801145508086",
+    "project_id": "atmo-ai",
+    "storage_bucket": "atmo-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:801145508086:android:3cd4f91a97a416892e5cd7",
+        "android_client_info": {
+          "package_name": "com.helloagit.atmoai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDBFPoXljfg08QZ4vNKcquafdc60O6cd1I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
