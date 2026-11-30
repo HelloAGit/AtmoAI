@@ -19,12 +19,29 @@ gcloud builds submit --project "$project" --region "$region" --tag "$image" .
 
 # Stage behind Cloud Run IAM. The new image must reject Google IAM tokens as
 # Firebase tokens before any public HTTP access is enabled.
+# Remove every existing entry first. Updating a duplicated environment name can
+# leave a later value in place, overriding the intended browser allowlist.
+echo 'Removing existing CORS_ORIGINS entries behind Cloud Run IAM protection.'
+gcloud run services update "$service" --project "$project" --region "$region" \
+  --invoker-iam-check --remove-env-vars CORS_ORIGINS --quiet
 gcloud run deploy "$service" --project "$project" --region "$region" \
   --image "$image" --service-account "$runtime_sa" --port 8080 \
   --cpu 1 --memory 1Gi --concurrency 2 --min 0 --max 2 --timeout 120 \
   --command="" --args="" --no-iap --invoker-iam-check --no-allow-unauthenticated \
   --remove-env-vars FIREBASE_AUTH_EMULATOR_HOST,ATMOAI_AUTH_EMULATOR \
   --update-env-vars '^@^GOOGLE_CLOUD_PROJECT=atmo-ai@CORS_ORIGINS=https://atmo-ai.web.app,https://atmo-ai.firebaseapp.com' --quiet
+# Inspect only the non-secret allowlist. Do not print the service environment.
+gcloud run services describe "$service" --project "$project" --region "$region" --format=json |
+  python3 -c '
+import json, sys
+service = json.load(sys.stdin)
+containers = service["spec"]["template"]["spec"]["containers"]
+expected = "https://atmo-ai.web.app,https://atmo-ai.firebaseapp.com"
+values = [e.get("value") for c in containers for e in c.get("env", []) if e["name"] == "CORS_ORIGINS"]
+if values != [expected]:
+    sys.exit("CORS configuration check failed: expected exactly one CORS_ORIGINS entry containing both Hosting origins; API remains behind IAM.")
+print("Verified one CORS_ORIGINS entry containing both Hosting origins.")
+'
 url="$(gcloud run services describe "$service" --project "$project" --region "$region" --format='value(status.url)')"
 test -n "$url"
 tmp="$(mktemp -d)"
