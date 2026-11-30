@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main ]
+    # Validate stacked PRs as well as changes targeting main.
 
 jobs:
   test:
@@ -69,5 +69,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install . pytest pytest-asyncio
       - run: npm ci --prefix web
-      - run: npx -y firebase-tools@latest emulators:exec --only auth,firestore --project demo-atmoai "node --test web/tests/firebase.integration.mjs"
+      - run: npx -y firebase-tools@latest emulators:exec --only auth,firestore --project demo-atmoai "python -m pytest tests/test_auth_emulator.py -q && node --test web/tests/firebase.integration.mjs"
